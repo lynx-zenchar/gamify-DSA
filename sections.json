@@ -1,0 +1,422 @@
+[
+  {
+    "id": "nb-01",
+    "n": 1,
+    "title": "Complexity and invariants",
+    "notes": "Big O describes growth as input size increases, not elapsed\nseconds. Auxiliary space excludes input and, by convention here, the returned output. An\ninvariant is a statement that remains true before and after each iteration; use it to prove\ncorrectness.\nA single scan is O(n); halving is O(log n); independent nested scans are O(n^2); comparison\nsorting is usually O(n log n). Hash lookup is expected O(1); list append is amortized O(1).\nRecursion uses stack space proportional to depth. In Python, objects live in managed\nmemory; the priority-queue heap is a different concept.",
+    "code": "# O(n), O(1) auxiliary space\nfor x in a:\n    process(x)\n# O(log n), for n >= 1\nwhile n > 1:\n    n //= 2\n# O(n^2)\nfor x in a:\n    for y in a:\n        process_pair(x, y)",
+    "trace": "n=16 -> 8 -> 4 -> 2 -> 1: four halvings. A nested loop with an advancing pointer may still be linear if the pointer advances at most n times in total.",
+    "prompt": "Explain the complexity of scanning n items and sorting them.",
+    "practice": "analyze Contains Duplicate using a set vs sorting."
+  },
+  {
+    "id": "nb-02",
+    "n": 2,
+    "title": "Arrays, strings and Python operations",
+    "notes": "Arrays store indexed elements; Python lists are dynamic arrays of\nobject references. Strings are immutable. Indexing is O(1); insertion/deletion in the middle\nshifts elements, O(n). Slicing k elements copies O(k); joining strings is preferable to repeated\nconcatenation.\nKnow the difference between a reference, a shallow copy, a contiguous subarray, and a\nsubsequence. Use ranges with an exclusive upper bound.",
+    "code": "from collections import Counter, defaultdict, deque\nimport heapq\nfrom functools import cache\na = [3, 1, 2]\na.append(4); a.pop()      # amortized O(1)\nb = a[:]                  # shallow copy, O(n)\na.sort()                  # mutates a\nc = sorted(b)             # new list\nfor i, x in enumerate(a):\n    pass\ns = ''.join(['a', 'b'])\ngrid = [[0] * 3 for _ in range(2)]",
+    "trace": "a=[3,1,2]; b=a[:] makes a new list; a.sort() gives [1,2,3] while b stays [3,1,2]. Avoid [[0]*3]*2: rows alias.",
+    "prompt": "Write a loop that counts vowels without slicing. Test an empty string.",
+    "practice": "Running Sum of 1d Array (simple scan first)."
+  },
+  {
+    "id": "nb-03",
+    "n": 3,
+    "title": "Hash tables: sets and frequency maps",
+    "notes": "A hash table maps a key to a bucket using its hash; collisions\nrequire resolution (e.g., chaining or probing). Resize maintains a manageable load factor. Sets\nstore unique keys; dictionaries store key-value pairs. Expected O(1) lookup, insert and delete;\nworst case may be O(n).\nUse a set for membership, a dictionary for counts or associated state. Keys must be hashable.\nDo not confuse membership in a list (O(n)) with membership in a set.",
+    "code": "def has_duplicate(a):\n    seen = set()\n    for x in a:\n        if x in seen:\n            return True\n        seen.add(x)\n    return False\ndef frequency(a):\n    counts = {}\n    for x in a:\n        counts[x] = counts.get(x, 0) + 1\n    return counts",
+    "trace": "[4,2,4] -> seen={4}, {4,2}, duplicate 4. Counts={4:2,2:1}. O(n) expected time, O(n) space.",
+    "prompt": "Determine whether two strings have identical frequency maps.",
+    "practice": "Contains Duplicate; Valid Anagram."
+  },
+  {
+    "id": "nb-04",
+    "n": 4,
+    "title": "Linear scans and running state",
+    "notes": "Maintain only the information about the prefix that the answer\ndepends on. The loop invariant: after processing position i, the running state correctly\nsummarizes elements through i. Initialize for empty input or state a nonempty precondition.\nTypical signals: maximum/minimum, best difference, count, running total. Compare\ncandidates as you advance instead of recomputing earlier values.",
+    "code": "def max_profit(prices):\n    low = float('inf')\n    best = 0\n    for price in prices:\n        low = min(low, price)\n        best = max(best, price - low)\n    return best",
+    "trace": "[7,1,5,3,6] -> (low,best): (7,0),(1,0),(1,4),(1,4),(1,5). O(n) time, O(1) space.",
+    "prompt": "Modify the scan to return the buy/sell indices (when profit > 0).",
+    "practice": "Best Time to Buy and Sell Stock."
+  },
+  {
+    "id": "nb-05",
+    "n": 5,
+    "title": "Hash complement lookup",
+    "notes": "Convert a pair condition into a lookup: if x+y=t, then y=t-x. Store\npreviously processed candidates, query before inserting the current one, so an element\ncannot match itself. This removes the repeated inner search.\nUse when looking for a pair satisfying a relationship on unsorted data; keys can be values,\ncounts, or derived signatures.",
+    "code": "def two_sum(a, target):\n    seen = {}\n    for i, x in enumerate(a):\n        y = target - x\n        if y in seen:\n            return seen[y], i\n        seen[x] = i\n    return None",
+    "trace": "[3,2,4], target 6: store 3 at 0, store 2 at 1, lookup 2 when x=4 -> (1,2). O(n) expected time and space.",
+    "prompt": "Count pairs of distinct indices summing to t; store counts rather than indices.",
+    "practice": "Two Sum."
+  },
+  {
+    "id": "nb-06",
+    "n": 6,
+    "title": "Hash grouping and consecutive runs",
+    "notes": "Group items using a canonical key: equal signatures identify the\nsame class. Anagrams share sorted characters (or frequency vectors). For consecutive\nsequences, start only at values without a predecessor; each unique value is visited in one run.\nSorting each word costs O(L log L); a fixed alphabet count key costs O(L). Grouping is\nexpected linear in the total key processing cost.",
+    "code": "def group_anagrams(words):\n    groups = defaultdict(list)\n    for w in words:\n        groups[tuple(sorted(w))].append(w)\n    return list(groups.values())\ndef longest_run(a):\n    s = set(a)\n    best = 0\n    for x in s:\n        if x - 1 not in s:\n            y = x\n            while y in s:\n                y += 1\n            best = max(best, y - x)\n    return best",
+    "trace": "eat, tea -> key ('a','e','t'); {100,4,2,1,3}: start at 1 and 100 only, best=4. Longest run: expected O(n) time/space.",
+    "prompt": "Group words with a 26-count signature (lowercase a-z).",
+    "practice": "Group Anagrams; Longest Consecutive Sequence."
+  },
+  {
+    "id": "nb-07",
+    "n": 7,
+    "title": "Two pointers: opposite ends",
+    "notes": "Use two positions to eliminate candidates. On a sorted array, if\na[left]+a[right] is too small, no pair using that left value and a remaining right value can\nsucceed; move left. If too large, move right.\nThis monotonic elimination requires sorted values for the sum case. Sorting unsorted data\nmay change original indices.",
+    "code": "def sorted_pair(a, target):\n    l, r = 0, len(a) - 1\n    while l < r:\n        total = a[l] + a[r]\n        if total == target:\n            return l, r\n        if total < target:\n            l += 1\n        else:\n            r -= 1\n    return None",
+    "trace": "[1,3,4,8], target 7: 1+8=9 -> r=2; 1+4=5 -> l=1; 3+4=7. O(n) time, O(1) space.",
+    "prompt": "Check a palindrome using opposite-end comparisons.",
+    "practice": "Two Sum II; Valid Palindrome."
+  },
+  {
+    "id": "nb-08",
+    "n": 8,
+    "title": "Two pointers: read/write and partition",
+    "notes": "A read pointer visits input; a write pointer marks the next output\nslot. Invariant: a[:write] holds the retained elements in order. Useful for in-place filtering,\nremoving duplicates, and moving elements.\nFor stable filtering, write never overtakes read. If the tail matters, explicitly fill it afterward.",
+    "code": "def remove_value(a, value):\n    write = 0\n    for read in range(len(a)):\n        if a[read] != value:\n            a[write] = a[read]\n            write += 1\n    return write\ndef move_zeroes(a):\n    k = remove_value(a, 0)\n    for i in range(k, len(a)):\n        a[i] = 0",
+    "trace": "[0,1,0,3] -> retained prefix [1,3]; fill remaining -> [1,3,0,0]. O(n) time, O(1) space.",
+    "prompt": "Remove adjacent duplicates from a sorted array; compare each candidate with the last written value.",
+    "practice": "Move Zeroes; Remove Duplicates from Sorted Array."
+  },
+  {
+    "id": "nb-09",
+    "n": 9,
+    "title": "Fixed-size sliding window",
+    "notes": "A window is contiguous. Neighboring windows overlap: instead of\nrecalculating the whole sum, add the entering value and subtract the departing value.\nInvariant: the running sum equals the current k-element window.\nUse for fixed-length sums, averages, frequencies or counts. Require 1 <= k <= len(a).",
+    "code": "def max_window_sum(a, k):\n    total = sum(a[:k])\n    best = total\n    for r in range(k, len(a)):\n        total += a[r] - a[r-k]\n        best = max(best, total)\n    return best",
+    "trace": "[2,1,5,1,3], k=3 -> sums 8,7,9; best=9. O(n) time, O(k) auxiliary space for the slice as written; avoid the slice with sum(a[i] for i in range(k)) for O(1) space.",
+    "prompt": "Return the starting index of the maximum-sum window.",
+    "practice": "Maximum Average Subarray I."
+  },
+  {
+    "id": "nb-10",
+    "n": 10,
+    "title": "Variable-size sliding window",
+    "notes": "For longest valid contiguous windows: expand right, shrink left until\nvalid, then update best. For shortest qualifying windows: expand right, while valid update\nbest then shrink. Each pointer advances at most n times.\nThe predicate must support safe monotonic shrinking/expansion. Arbitrary signed sums often\nrequire prefix sums instead.",
+    "code": "def longest_unique(s):\n    seen = set()\n    l = best = 0\n    for r, ch in enumerate(s):\n        while ch in seen:\n            seen.remove(s[l])\n            l += 1\n        seen.add(ch)\n        best = max(best, r - l + 1)\n    return best",
+    "trace": "'abba': windows a, ab, b, ba -> best 2. Expected O(n) time, O(min(n, alphabet size)) space. For shortest positive sum >= target, update while sum >= target, then subtract left.",
+    "prompt": "Replace set with counts to allow at most k distinct characters.",
+    "practice": "Longest Substring Without Repeating Characters; Minimum Size Subarray Sum."
+  },
+  {
+    "id": "nb-11",
+    "n": 11,
+    "title": "Prefix sums and prefix complements",
+    "notes": "P[0]=0; P[i+1]=P[i]+a[i]. Sum of inclusive range [l,r] = P[r+1]-P[l].\nFor subarray sum k, count earlier prefixes equal to current prefix minus k. Include the empty\nprefix once and query before inserting.\nUse repeated range queries or exact subarray sums (including negative values).",
+    "code": "def prefix_sums(a):\n    p = [0]\n    for x in a:\n        p.append(p[-1] + x)\n    return p\ndef count_sum(a, k):\n    freq = {0: 1}\n    p = ans = 0\n    for x in a:\n        p += x\n        ans += freq.get(p-k, 0)\n        freq[p] = freq.get(p, 0) + 1\n    return ans",
+    "trace": "[1,-1,1], k=1 -> prefixes 0,1,0,1; contributions 1,0,2 -> 3. Expected O(n) time/space; range queries O(1) after preprocessing.",
+    "prompt": "Return longest subarray of sum k using earliest prefix index.",
+    "practice": "Range Sum Query - Immutable; Subarray Sum Equals K."
+  },
+  {
+    "id": "nb-12",
+    "n": 12,
+    "title": "Kadane's algorithm",
+    "notes": "State: best sum of a nonempty subarray ending at the current\nindex. Either extend the previous ending subarray or start fresh. Recurrence\nend=max(x,end+x); answer=max of all ending states. Do not reset to zero if all-negative\ninputs require a nonempty answer.\nUse for maximum contiguous sum; not arbitrary subsequences. The recurrence is a simple\ndynamic program.",
+    "code": "def max_subarray(a):\n    end = best = a[0]  # nonempty\n    for i in range(1, len(a)):\n        x = a[i]\n        end = max(x, end + x)\n        best = max(best, end)\n    return best",
+    "trace": "[-2,3,-1,4,-5] -> end -2,3,2,6,1; best=6. O(n) time, O(1) space.",
+    "prompt": "Track start/end indices by recording when x beats end+x.",
+    "practice": "Maximum Subarray."
+  },
+  {
+    "id": "nb-13",
+    "n": 13,
+    "title": "Binary search: exact and boundary",
+    "notes": "Binary search discards half of an ordered search space. Exact\nsearch maintains a closed candidate interval [l,r]. Lower bound maintains a half-open interval\n[l,r), with all positions before l too small and at/after r large enough. Never mix the two\nconventions.\nUse sorted data, first occurrence, insertion position. Upper bound changes < target to <=\ntarget.",
+    "code": "def binary_search(a, t):\n    l, r = 0, len(a)-1\n    while l <= r:\n        m = (l+r)//2\n        if a[m] == t: return m\n        if a[m] < t: l = m+1\n        else: r = m-1\n    return -1\ndef lower_bound(a, t):\n    l, r = 0, len(a)\n    while l < r:\n        m = (l+r)//2\n        if a[m] < t: l = m+1\n        else: r = m\n    return l",
+    "trace": "[1,2,2,5], lower_bound(2): m=2 -> r=2; m=1 -> r=1; m=0 -> l=1. O(log n) time, O(1) space.",
+    "prompt": "Find the first and last position of t using two bounds; check absence.",
+    "practice": "Binary Search; Search Insert Position."
+  },
+  {
+    "id": "nb-14",
+    "n": 14,
+    "title": "Binary search on the answer",
+    "notes": "Search an integer answer space, not necessarily an array. Define\nfeasible(x). For minimization, prove that feasibility is false then true; choose bounds\ncontaining an answer. A feasible midpoint allows discarding larger candidates. Reverse the\nformulation for last true.\nUse minimum capacity/speed/time with monotonic feasibility. A keyword alone does not\nestablish monotonicity.",
+    "code": "def first_feasible(lo, hi, feasible):\n    # hi must be feasible\n    while lo < hi:\n        mid = (lo + hi)//2\n        if feasible(mid):\n            hi = mid\n        else:\n            lo = mid + 1\n    return lo",
+    "trace": "lo=1, hi=10, feasible(x)=x>=7 -> mid 5 false, 8 true, 7 true, 6 false -> 7. O(log(range) * cost of feasible) time.",
+    "prompt": "For positive piles, feasible(speed) = sum((p+speed-1)//speed for p in piles) <= hours.",
+    "practice": "Koko Eating Bananas."
+  },
+  {
+    "id": "nb-15",
+    "n": 15,
+    "title": "Linked lists and dummy nodes",
+    "notes": "A singly linked node stores value and next reference; a doubly\nlinked node also stores prev. Access/search O(n); insertion/deletion O(1) given the\nappropriate predecessor. Save links before overwriting. A sentinel dummy node handles head\nchanges uniformly.\nUse for pointer-based sequences and list splicing; no random access.",
+    "code": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\ndef remove_nodes(head, target):\n    dummy = ListNode(0, head)\n    prev = dummy\n    while prev.next:\n        if prev.next.val == target:\n            prev.next = prev.next.next\n        else:\n            prev = prev.next\n    return dummy.next",
+    "trace": "dummy -> 2 -> 2 -> 3, target 2: prev stays dummy for both deletions; new head=3. O(n) time, O(1) auxiliary space.",
+    "prompt": "Insert a node after a given predecessor; delete all nodes with value t.",
+    "practice": "Remove Linked List Elements."
+  },
+  {
+    "id": "nb-16",
+    "n": 16,
+    "title": "Linked list reversal and merge",
+    "notes": "Reversal invariant: prev is the reversed prefix; cur begins the\nuntouched suffix. Save cur.next before changing it. For merging sorted lists, a dummy and tail\ntrack the result; choose the smaller current node.\nBoth operations reuse nodes; assume acyclic disjoint lists for merging.",
+    "code": "def reverse(head):\n    prev, cur = None, head\n    while cur:\n        nxt = cur.next\n        cur.next = prev\n        prev, cur = cur, nxt\n    return prev\ndef merge_lists(a, b):\n    dummy = tail = ListNode()\n    while a and b:\n        if a.val <= b.val:\n            tail.next, a = a, a.next\n        else:\n            tail.next, b = b, b.next\n        tail = tail.next\n    tail.next = a if a else b\n    return dummy.next",
+    "trace": "1->2->3: prev=1, cur=2; prev=2->1, cur=3; prev=3->2->1. Reverse O(n), merge O(n+m), O(1) space.",
+    "prompt": "Reverse the first k nodes while retaining the rest.",
+    "practice": "Reverse Linked List; Merge Two Sorted Lists."
+  },
+  {
+    "id": "nb-17",
+    "n": 17,
+    "title": "Fast/slow and fixed-gap pointers",
+    "notes": "A fast pointer advances twice per iteration, a slow one once. In a\ncycle they eventually meet; in an acyclic list fast reaches None. At termination without a\ncycle, slow is the middle (second middle for even length). Fixed-gap pointers instead maintain\nk nodes of separation.\nUse node identity (is), not equal values, to detect a cycle.",
+    "code": "def middle(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n    return slow\ndef has_cycle(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n        if slow is fast: return True\n    return False",
+    "trace": "1->2->3->4: slow=2 fast=3; slow=3 fast=None. O(n) time, O(1) space. For kth from end, advance fast k nodes first, then move both until fast=None.",
+    "prompt": "Find the kth node from the end with a fixed gap.",
+    "practice": "Linked List Cycle; Middle of the Linked List."
+  },
+  {
+    "id": "nb-18",
+    "n": 18,
+    "title": "Stacks and nested structures",
+    "notes": "A stack is last-in, first-out (LIFO). Python list append/pop/peek at the\nend are amortized O(1) operations. Use for nested delimiters, undo, parsing, DFS and pending\nwork. The stack represents unfinished earlier items.\nFor parentheses, each closing symbol must match the most recent unmatched opening\nsymbol.",
+    "code": "def valid_brackets(s):\n    pairs = {')':'(', ']':'[', '}':'{'}\n    stack = []\n    for ch in s:\n        if ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n        else:\n            stack.append(ch)\n    return not stack",
+    "trace": "'([])' -> ['('], ['(','['], ['('], []; true. Assumes only bracket characters. O(n) time/space.",
+    "prompt": "Implement a stack with push, pop and peek; trace '([)]'.",
+    "practice": "Valid Parentheses; Min Stack (track a second stack of minima)."
+  },
+  {
+    "id": "nb-19",
+    "n": 19,
+    "title": "Monotonic stack",
+    "notes": "Maintain indices whose next greater element has not yet been\nfound, with nonincreasing values from bottom to top. When a larger item arrives, pop and\nresolve all smaller pending items. Reverse comparisons for next smaller. Equality policy\nmatters.\nUse for nearest greater/smaller, daily temperatures, spans and histogram boundaries.",
+    "code": "def next_greater_index(a):\n    stack = []\n    ans = [-1] * len(a)\n    for i, x in enumerate(a):\n        while stack and a[stack[-1]] < x:\n            j = stack.pop()\n            ans[j] = i\n        stack.append(i)\n    return ans",
+    "trace": "[2,1,3]: push 0,1; 3 resolves 1 and 0 -> [2,2,-1]. O(n) time because each index is pushed/popped once; O(n) space.",
+    "prompt": "Return distances instead of indices and use 0 for no answer.",
+    "practice": "Daily Temperatures."
+  },
+  {
+    "id": "nb-20",
+    "n": 20,
+    "title": "Queues and monotonic deques",
+    "notes": "A queue is first-in, first-out (FIFO); use deque.append and popleft,\nboth O(1). A monotonic deque additionally stores candidate indices in decreasing value order.\nRemove expired indices from the front and dominated values from the back.\nUse queues for BFS and scheduling; monotonic deques for sliding maximum/minimum.\nRequire valid k.",
+    "code": "def window_max(a, k):\n    q = deque()\n    ans = []\n    for i, x in enumerate(a):\n        while q and q[0] <= i-k:\n            q.popleft()\n        while q and a[q[-1]] <= x:\n            q.pop()\n        q.append(i)\n        if i >= k-1:\n            ans.append(a[q[0]])\n    return ans",
+    "trace": "[1,3,2,5], k=2 -> maxima [3,3,5]. O(n) time, O(k) auxiliary space. Each index enters/exits once.",
+    "prompt": "Change the inequality to calculate sliding minimum.",
+    "practice": "Sliding Window Maximum (stretch)."
+  },
+  {
+    "id": "nb-21",
+    "n": 21,
+    "title": "Binary heaps and priority queues",
+    "notes": "A binary min heap is a complete binary tree with parent <=\nchildren; the array indices are parent=(i-1)//2, children=2*i+1 and 2*i+2. Sift up on insert,\nsift down on root extraction. Root peek O(1), push/pop O(log n), heapify O(n). Negate numeric\npriorities for max heap.\nUse for repeated minimum/maximum, top k, scheduling and merging sorted streams. For kth\nlargest retain the k largest seen; the smallest retained is the answer.",
+    "code": "def kth_largest(a, k):\n    h = []  # 1 <= k <= len(a)\n    for x in a:\n        heapq.heappush(h, x)\n        if len(h) > k:\n            heapq.heappop(h)\n    return h[0]\n# Priority queue: (priority, unique_id)\n# heapq.heappush(h, (priority, uid))\n# priority, uid = heapq.heappop(h)",
+    "trace": "[5,1,7,3], k=2 -> kept {5},{1,5},{5,7},{5,7}; answer 5. O(n log k) for k>=2, O(n) for k=1; O(k) space.",
+    "prompt": "Find k most frequent values using frequency counts and a size-k heap.",
+    "practice": "Kth Largest Element in an Array; Top K Frequent Elements."
+  },
+  {
+    "id": "nb-22",
+    "n": 22,
+    "title": "Recursion and call stack",
+    "notes": "Specify the function contract: what does one call return? Write a\nbase case, shrink the problem, combine results. Each active call consumes stack space; depth\nmatters, not just number of calls. Python has a recursion limit; use an explicit stack for deep\ninputs.\nUse when the input naturally decomposes into smaller instances (trees, divide and conquer,\nchoices).",
+    "code": "def factorial(n):  # n >= 0\n    if n == 0:\n        return 1\n    return n * factorial(n-1)\ndef sum_suffix(a, i=0):\n    if i == len(a):\n        return 0\n    return a[i] + sum_suffix(a, i+1)",
+    "trace": "factorial(3) -> 3*f(2) -> 3*2*f(1) -> 3*2*1*f(0) -> 6. In unit-cost arithmetic O(n) time and O(n) stack; actual big-integer multiplication costs more.",
+    "prompt": "Write recursive array max with an explicit base case; compare to iteration.",
+    "practice": "Reverse String recursively (optional)."
+  },
+  {
+    "id": "nb-23",
+    "n": 23,
+    "title": "Binary trees: DFS traversal",
+    "notes": "A binary tree has at most two children per node. Preorder processes\nroot-left-right; inorder left-root-right; postorder left-right-root. A BST's inorder is sorted. DFS\nuses recursion or an explicit stack. No visited set is required for a proper tree.\nUse preorder to carry state downward, inorder for ordered BST access, postorder for\nchild-to-parent results.",
+    "code": "class TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val, self.left, self.right = val, left, right\ndef preorder(root):\n    if not root: return []\n    stack, out = [root], []\n    while stack:\n        node = stack.pop()\n        out.append(node.val)\n        if node.right: stack.append(node.right)\n        if node.left: stack.append(node.left)\n    return out\n# Recursive skeleton: if not node: return\n# process(node); dfs(node.left); dfs(node.right)\n# Move process between/after calls for other orders.",
+    "trace": "root A, left B, right C: pre A B C, in B A C, post B C A. O(n) time, O(h) stack space (h=height).",
+    "prompt": "Write all three recursive traversals without notes.",
+    "practice": "Binary Tree Inorder Traversal."
+  },
+  {
+    "id": "nb-24",
+    "n": 24,
+    "title": "Tree aggregation and level-order BFS",
+    "notes": "Postorder returns a child-derived value to the parent. Height in\nnodes: 1+max(left,right), empty=0. BFS isolates a level by reading len(queue) before\nappending children; the queue then holds the next level.\nUse DFS for height, diameter, balance, subtree properties; BFS for level counts and nearest\nleaf.",
+    "code": "def height(node):\n    if not node: return 0\n    return 1 + max(height(node.left), height(node.right))\ndef levels(root):\n    q = deque([root] if root else [])\n    out = []\n    while q:\n        level = []\n        for _ in range(len(q)):\n            node = q.popleft()\n            level.append(node.val)\n            if node.left: q.append(node.left)\n            if node.right: q.append(node.right)\n        out.append(level)\n    return out",
+    "trace": "A with children B,C, B has D: height=3; BFS [[A],[B,C],[D]]. DFS O(h) stack, BFS O(w) queue (max width), both O(n) time.",
+    "prompt": "Diameter in edges: update global max(left_height+right_height), return height.",
+    "practice": "Maximum Depth; Binary Tree Level Order Traversal."
+  },
+  {
+    "id": "nb-25",
+    "n": 25,
+    "title": "Binary search trees",
+    "notes": "A BST requires every key in its left subtree to be smaller and every\nkey in its right subtree to be larger (no duplicates). Search and insert descend one branch;\ndeletion replaces a two-child node with its inorder successor or predecessor. Balanced height\nO(log n); skewed height O(n).\nValidation requires inherited bounds, not merely comparing each node to its children.",
+    "code": "def bst_search(node, t):\n    while node and node.val != t:\n        node = node.left if t < node.val else node.right\n    return node\ndef valid_bst(node, lo=float('-inf'), hi=float('inf')):\n    if not node: return True\n    return (lo < node.val < hi\n            and valid_bst(node.left, lo, node.val)\n            and valid_bst(node.right, node.val, hi))",
+    "trace": "root 5, right child 7, 7's left child 4: invalid because 4 violates inherited lower bound 5. Validation O(n) time and O(h) stack.",
+    "prompt": "Implement BST insertion, then explain deletion cases.",
+    "practice": "Search in a Binary Search Tree; Validate Binary Search Tree."
+  },
+  {
+    "id": "nb-26",
+    "n": 26,
+    "title": "Tries (prefix trees)",
+    "notes": "A trie represents strings as root-to-node paths, one character per\nedge. Children map characters to nodes; an end flag distinguishes complete words from\nprefixes. Shared prefixes reuse nodes. Exact lookup requires the end flag; prefix lookup does\nnot.\nUse when many queries involve prefixes, autocomplete or dictionary word search. For only\nexact membership, a hash set is simpler.",
+    "code": "class TrieNode:\n    def __init__(self):\n        self.children = {}\n        self.end = False\nclass Trie:\n    def __init__(self):\n        self.root = TrieNode()\n    def insert(self, word):\n        node = self.root\n        for c in word:\n            if c not in node.children:\n                node.children[c] = TrieNode()\n            node = node.children[c]\n        node.end = True\n    def find(self, text):\n        node = self.root\n        for c in text:\n            if c not in node.children: return None\n            node = node.children[c]\n        return node\n    def search(self, word):\n        node = self.find(word)\n        return node is not None and node.end\n    def starts_with(self, prefix):\n        return self.find(prefix) is not None",
+    "trace": "insert car and cat: root -> c -> a branches to r* and t*; * marks word. 'ca' is a prefix but not a word. O(L) expected operation time; worst-case storage O(total characters).",
+    "prompt": "Draw the trie for car, care, cat, dog.",
+    "practice": "Implement Trie (Prefix Tree)."
+  },
+  {
+    "id": "nb-27",
+    "n": 27,
+    "title": "Graphs: representation, DFS, components",
+    "notes": "A graph has vertices V and edges E; directed edges have\norientation, undirected edges connect both ways. An adjacency list uses O(V+E) storage. DFS\nexplores reachable vertices; mark visited before exploring neighbors. Restart from unvisited\nvertices for components of an undirected graph.\nUse for reachability, connected components, and exploring all accessible states.",
+    "code": "def build_graph(n, edges):\n    g = [[] for _ in range(n)]\n    for u, v in edges:\n        g[u].append(v)\n        g[v].append(u)  # omit for directed graph\n    return g\ndef components(g):\n    seen = set()\n    def dfs(u):\n        seen.add(u)\n        for v in g[u]:\n            if v not in seen: dfs(v)\n    count = 0\n    for u in range(len(g)):\n        if u not in seen:\n            dfs(u)\n            count += 1\n    return count",
+    "trace": "vertices 0..3, edges (0,1),(1,2) -> DFS visits {0,1,2}; restart at 3; two components. O(V+E) time, O(V) traversal space.",
+    "prompt": "Rewrite DFS with a stack and mark on push.",
+    "practice": "Find if Path Exists in Graph; Number of Provinces."
+  },
+  {
+    "id": "nb-28",
+    "n": 28,
+    "title": "Graph BFS and shortest unweighted path",
+    "notes": "BFS visits vertices in increasing distance from a source. In an\nunweighted graph the first discovery of a node is a shortest path. Mark visited on enqueue to\navoid duplicate work. Store distance and optionally parent pointers.\nUse for minimum moves, nearest target, and shortest paths with equal edge costs.\nMulti-source BFS initializes the queue with every source at distance zero.",
+    "code": "def shortest(g, start, target):\n    q = deque([(start, 0)])\n    seen = {start}\n    while q:\n        u, d = q.popleft()\n        if u == target: return d\n        for v in g[u]:\n            if v not in seen:\n                seen.add(v)\n                q.append((v, d+1))\n    return -1",
+    "trace": "0 connects to 1,2; 1 connects to 3. Queue explores 0 (d=0), 1/2 (d=1), 3 (d=2). O(V+E) time, O(V) space.",
+    "prompt": "Store parent[v]=u when enqueuing, reconstruct target-to-start then reverse.",
+    "practice": "Shortest Path in Binary Matrix (use 8 directions)."
+  },
+  {
+    "id": "nb-29",
+    "n": 29,
+    "title": "Grid traversal and flood fill",
+    "notes": "A grid is an implicit graph: cells are vertices, valid moves are edges.\nDefine bounds, traversability, visited state and allowed directions before coding. Mark visited\nbefore recursion/enqueue; never revisit marked cells. For islands, restart at unvisited land.\nUse for matrices, mazes, connected regions and spreading processes. This version mutates a\nrectangular grid of integer 0/1 values.",
+    "code": "def islands(grid):\n    if not grid or not grid[0]: return 0\n    rows, cols = len(grid), len(grid[0])\n    moves = [(1,0),(-1,0),(0,1),(0,-1)]\n    def dfs(r, c):\n        if not (0 <= r < rows and 0 <= c < cols): return\n        if grid[r][c] != 1: return\n        grid[r][c] = 0\n        for dr, dc in moves:\n            dfs(r+dr, c+dc)\n    count = 0\n    for r in range(rows):\n        for c in range(cols):\n            if grid[r][c] == 1:\n                count += 1\n                dfs(r, c)\n    return count",
+    "trace": "[[1,1,0],[0,0,1]] -> first DFS marks two adjacent cells; second marks last cell; 2 islands. O(RC) time and worst-case O(RC) recursion space.",
+    "prompt": "Rewrite flood fill with a queue; start simultaneously at multiple sources for distance spread.",
+    "practice": "Number of Islands (adapt to string cells); Rotting Oranges."
+  },
+  {
+    "id": "nb-30",
+    "n": 30,
+    "title": "Topological sort and cycle detection",
+    "notes": "A topological ordering places every directed edge u->v with u\nbefore v. Kahn's algorithm starts at indegree zero, removes nodes and decrements their\nneighbors' indegrees. If fewer than V nodes finish, a directed cycle exists. For undirected\ncycle detection, track parent in DFS (simple graph) or use union-find.\nUse for prerequisites, tasks, build dependency order. Directed DFS alternative: unvisited,\nactive, finished; an edge to active signals a cycle.",
+    "code": "def topo(n, edges):\n    g = [[] for _ in range(n)]\n    indeg = [0]*n\n    for u, v in edges:\n        g[u].append(v)\n        indeg[v] += 1\n    q = deque(i for i in range(n) if indeg[i] == 0)\n    out = []\n    while q:\n        u = q.popleft()\n        out.append(u)\n        for v in g[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0: q.append(v)\n    return out if len(out) == n else None",
+    "trace": "edges 0->2,1->2: queue 0,1; remove both, indeg[2]=0; order [0,1,2]. O(V+E) time and space.",
+    "prompt": "Test a cycle 0->1->0; explain why no node enters the queue.",
+    "practice": "Course Schedule; Course Schedule II."
+  },
+  {
+    "id": "nb-31",
+    "n": 31,
+    "title": "Union-find (disjoint sets)",
+    "notes": "Represent each component as a rooted parent tree. find returns the\nrepresentative; union merges different roots. Path compression shortens future finds; union\nby size attaches the smaller tree to the larger. These preserve component membership.\nUse for undirected dynamic connectivity, redundant edges, account merging. Operations are\nnearly constant amortized time O(alpha(n)); storage O(n).",
+    "code": "class UnionFind:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.size = [1]*n\n    def find(self, x):\n        if self.parent[x] != x:\n            self.parent[x] = self.find(self.parent[x])\n        return self.parent[x]\n    def union(self, a, b):\n        a, b = self.find(a), self.find(b)\n        if a == b: return False\n        if self.size[a] < self.size[b]: a, b = b, a\n        self.parent[b] = a\n        self.size[a] += self.size[b]\n        return True",
+    "trace": "union(0,1), union(1,2), union(0,2) -> third returns False; same component. Each successful union reduces component count by one.",
+    "prompt": "Count components after a sequence of unions.",
+    "practice": "Redundant Connection."
+  },
+  {
+    "id": "nb-32",
+    "n": 32,
+    "title": "Dijkstra's shortest path",
+    "notes": "For nonnegative weighted edges, expand the currently smallest\ntentative distance using a min heap. Relax an edge: if d[u]+w < d[v], improve d[v] and push\nit. Discard stale heap entries. Once a current shortest entry is popped, that distance is final.\nBFS is for equal edge weights. Negative weights invalidate Dijkstra's guarantee. Node IDs\nhere are comparable integers.",
+    "code": "def dijkstra(g, start):\n    dist = [float('inf')]*len(g)\n    dist[start] = 0\n    h = [(0, start)]\n    while h:\n        d, u = heapq.heappop(h)\n        if d != dist[u]: continue\n        for v, w in g[u]:\n            nd = d + w\n            if nd < dist[v]:\n                dist[v] = nd\n                heapq.heappush(h, (nd, v))\n    return dist",
+    "trace": "0->1 cost 5, 0->2 cost 1, 2->1 cost 2: dist[1] improves 5 to 3; stale (5,1) skipped. O(V+E log(E+1)) time, O(V+E) auxiliary space for lazy heap.",
+    "prompt": "Stop when target is popped with a current distance.",
+    "practice": "Network Delay Time."
+  },
+  {
+    "id": "nb-33",
+    "n": 33,
+    "title": "Merge sort and divide-and-conquer",
+    "notes": "Divide into smaller independent subproblems, solve recursively,\ncombine. Merge sort splits halves, sorts each, merges with two pointers. Stable when equal\nvalues are taken from the left first. Recurrence T(n)=2T(n/2)+O(n) -> O(n log n).\nUse when sorting, merging sorted streams, and counting cross-half relationships.",
+    "code": "def merge(a, b):\n    i = j = 0\n    out = []\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i]); i += 1\n        else:\n            out.append(b[j]); j += 1\n    return out + a[i:] + b[j:]\ndef merge_sort(a):\n    if len(a) <= 1: return a\n    m = len(a)//2\n    return merge(merge_sort(a[:m]), merge_sort(a[m:]))",
+    "trace": "[4,1,3,2] -> [1,4] + [2,3] -> [1,2,3,4]. O(n log n) time, O(n) peak auxiliary space with slices and merge arrays.",
+    "prompt": "Count inversions during merge: when choosing b[j] < a[i], add len(a)-i.",
+    "practice": "Sort an Array."
+  },
+  {
+    "id": "nb-34",
+    "n": 34,
+    "title": "Quicksort, partition and quickselect",
+    "notes": "Partition a subarray around a pivot: values <= pivot go left; larger\nvalues go right. Quicksort recursively sorts both sides; quickselect searches only the side\ncontaining rank k. Random pivot selection reduces dependence on input order.\nKnow the partition invariant: a[lo:i] <= pivot; a[i:j] > pivot; a[j:hi] unprocessed. Worst case\nO(n^2), even with randomization (many equal keys may require 3-way partition).",
+    "code": "from random import randrange\ndef partition(a, lo, hi):\n    p = randrange(lo, hi+1)\n    a[p], a[hi] = a[hi], a[p]\n    pivot = a[hi]\n    i = lo\n    for j in range(lo, hi):\n        if a[j] <= pivot:\n            a[i], a[j] = a[j], a[i]; i += 1\n    a[i], a[hi] = a[hi], a[i]\n    return i\ndef quicksort(a, lo, hi):\n    if lo >= hi: return\n    p = partition(a, lo, hi)\n    quicksort(a, lo, p-1)\n    quicksort(a, p+1, hi)",
+    "trace": "[3,1,2], pivot=2 -> [1,2,3], p=1. For distinct keys, randomized sort expected O(n log n), select expected O(n); worst-case sort stack O(n). To select: iteratively narrow lo/hi toward k until p==k.",
+    "prompt": "Implement iterative quickselect for zero-based k; test duplicates.",
+    "practice": "Kth Largest Element in an Array (use k-index n-k)."
+  },
+  {
+    "id": "nb-35",
+    "n": 35,
+    "title": "Intervals and greedy scheduling",
+    "notes": "Sort intervals to make relationships local. For merging, sort by start;\nif next start <= last end, extend end. For maximum number of nonoverlapping half-open\nactivities, choose earliest finishing first; an exchange argument replaces any optimal first\nchoice with the earlier finisher without reducing future options.\nGreedy is not a keyword-based guarantee: prove the choice is safe. Weighted scheduling\nneeds different reasoning.",
+    "code": "def merge_intervals(intervals):\n    out = []\n    for s, e in sorted(intervals):\n        if not out or s > out[-1][1]: out.append([s,e])\n        else: out[-1][1] = max(out[-1][1], e)\n    return out\ndef max_activities(intervals):\n    end = float('-inf')\n    count = 0\n    for s, e in sorted(intervals, key=lambda x: x[1]):\n        if s >= end:\n            count += 1; end = e\n    return count",
+    "trace": "[1,3],[2,5],[6,8] merges to [1,5],[6,8]; earliest-finish chooses [1,3],[6,8]. O(n log n) time, O(n) space for sorting as written.",
+    "prompt": "Minimum removals = n - max compatible activities.",
+    "practice": "Merge Intervals; Non-overlapping Intervals."
+  },
+  {
+    "id": "nb-36",
+    "n": 36,
+    "title": "Sweep line and concurrent events",
+    "notes": "Turn each interval into start (+1) and end (-1) events. Sort events,\nupdate running active count. For half-open intervals [s,e), ends precede starts at equal time,\nso touching intervals do not overlap. For closed intervals, use the opposite tie order if\ncounting endpoints.\nUse for maximum simultaneous events, room requirements, overlapping resources. Assume\ns<e for half-open intervals.",
+    "code": "def max_overlap(intervals):\n    events = []\n    for s, e in intervals:\n        events.append((s, 1))\n        events.append((e, -1))\n    active = best = 0\n    for t, delta in sorted(events):\n        active += delta\n        best = max(best, active)\n    return best",
+    "trace": "[1,4),[2,3),[3,5) -> active count peaks at 2. At time 3, decrement then increment. O(n log n) time, O(n) space.",
+    "prompt": "Find total duration covered by at least one interval; accumulate time gaps while active>0.",
+    "practice": "Meeting Rooms II (or Car Pooling)."
+  },
+  {
+    "id": "nb-37",
+    "n": 37,
+    "title": "Backtracking: subsets and combinations",
+    "notes": "Backtracking explores a decision tree: choose, recurse, undo. Each\nrecursive call has a defined partial solution. Copy the path when storing results. An increasing\nstart index prevents repeating earlier positions. For subsets, every partial path is valid; for\ncombinations, record only when size k.\nUse for enumerating all selections and constraint satisfaction. The output size may be\nexponential.",
+    "code": "def subsets(a):\n    out, path = [], []\n    def dfs(start):\n        out.append(path.copy())\n        for i in range(start, len(a)):\n            path.append(a[i])\n            dfs(i+1)\n            path.pop()\n    dfs(0)\n    return out",
+    "trace": "[1,2] -> [],[1],[1,2],[2]. O(n*2^n) time/output; O(n) auxiliary stack/path. For size-k combinations, replace recording with if len(path)==k: record; return.",
+    "prompt": "Write combinations and prune if remaining positions cannot fill k.",
+    "practice": "Subsets; Combinations."
+  },
+  {
+    "id": "nb-38",
+    "n": 38,
+    "title": "Backtracking: permutations and constraints",
+    "notes": "Permutations care about order, so each call considers all unused\npositions. Mark used, append, explore, then pop and unmark. For duplicate values, sort and\nskip equal candidates when the preceding equal position has not been used in the current\npath.\nUse for arrangements, choices with constraints, and search where invalid partial paths can be\npruned.",
+    "code": "def permutations(a):\n    out, path = [], []\n    used = [False]*len(a)\n    def dfs():\n        if len(path) == len(a):\n            out.append(path.copy()); return\n        for i, x in enumerate(a):\n            if used[i]: continue\n            used[i] = True; path.append(x)\n            dfs()\n            path.pop(); used[i] = False\n    dfs()\n    return out",
+    "trace": "[1,2] -> choose 1 then 2; undo 2,1; choose 2 then 1. O(n*n!) time/output, O(n) auxiliary space. Positions are distinct in this template.",
+    "prompt": "Add validity checks to generate balanced parentheses (open<=n, close<open).",
+    "practice": "Permutations; Generate Parentheses."
+  },
+  {
+    "id": "nb-39",
+    "n": 39,
+    "title": "Dynamic programming: states and memoization",
+    "notes": "DP solves overlapping subproblems. Define the state in words,\ndecisions, recurrence, base cases and evaluation order. Memoization caches recursive\nresults; tabulation fills dependencies first. Work = number of reachable states times work per\nstate. Recurrence must not depend cyclically on itself.\nHouse robber: best from index i is max(skip i, take a[i] and skip i+1). Base: i>=n -> 0.\nEquivalent prefix recurrence uses two previous states.",
+    "code": "def rob(a):\n    @cache\n    def dp(i):\n        if i >= len(a): return 0\n        return max(dp(i+1), a[i]+dp(i+2))\n    return dp(0)\ndef rob_iter(a):\n    prev2 = prev1 = 0\n    for x in a:\n        prev2, prev1 = prev1, max(prev1, prev2+x)\n    return prev1",
+    "trace": "[2,7,9,3] -> prefix bests 2,7,11,11. O(n) time, memo O(n) space, iterative O(1). Allows choosing none.",
+    "prompt": "Climbing stairs: ways(0)=1, ways(1)=1, ways(i)=ways(i-1)+ways(i-2).",
+    "practice": "Climbing Stairs; House Robber."
+  },
+  {
+    "id": "nb-40",
+    "n": 40,
+    "title": "Knapsack, subset sum and coin change",
+    "notes": "For 0/1 knapsack, dp[c] is best value using processed items with\ncapacity c. Take or skip; iterate capacities backwards so each item is used once. Unbounded\nknapsack iterates forwards to allow reuse. For subset sum use boolean OR; for minimum coin\ncount use min and infinity for unreachable sums.\nAssume positive weights/coins, nonnegative integer capacity. Complexity is\npseudo-polynomial: O(n*C) time, O(C) space.",
+    "code": "def knapsack(items, cap):\n    dp = [0]*(cap+1)\n    for w, v in items:\n        for c in range(cap, w-1, -1):\n            dp[c] = max(dp[c], dp[c-w]+v)\n    return dp[cap]\ndef coin_change(coins, amount):\n    dp = [float('inf')]*(amount+1)\n    dp[0] = 0\n    for coin in coins:\n        for c in range(coin, amount+1):\n            dp[c] = min(dp[c], dp[c-coin]+1)\n    return -1 if dp[amount] == float('inf') else dp[amount]",
+    "trace": "item (w=2,v=3), cap=4: descending updates dp[4]=3, not 6. Coins [1,3], amount 6 -> 2. O(number of coins*amount) for coin change.",
+    "prompt": "Boolean subset sum: dp[0]=True, descending dp[c] |= dp[c-w].",
+    "practice": "Partition Equal Subset Sum; Coin Change."
+  },
+  {
+    "id": "nb-41",
+    "n": 41,
+    "title": "Grid DP and subsequence DP",
+    "notes": "Grid paths: dp[r][c] counts ways from start; when only moving\nright/down, add above and left. LCS: dp[i][j] is the longest common subsequence of the first i\nand j characters. Equal last characters add one to diagonal; otherwise skip one of the last\ncharacters and take max.\nUse grid DP for acyclic directional paths; sequence DP for ordered subsequences, not\nnecessarily contiguous. Initialize empty-prefix states explicitly.",
+    "code": "def paths(rows, cols):  # both positive\n    dp = [1]*cols\n    for r in range(1, rows):\n        for c in range(1, cols):\n            dp[c] += dp[c-1]\n    return dp[-1]\ndef lcs(a, b):\n    m, n = len(a), len(b)\n    dp = [[0]*(n+1) for _ in range(m+1)]\n    for i in range(1, m+1):\n        for j in range(1, n+1):\n            if a[i-1] == b[j-1]:\n                dp[i][j] = 1 + dp[i-1][j-1]\n            else:\n                dp[i][j] = max(dp[i-1][j], dp[i][j-1])\n    return dp[m][n]",
+    "trace": "2x3 grid -> [1,1,1], then [1,2,3]. LCS('abc','ac')=2. Grid O(RC) time/O(C) space; LCS O(mn) time/space.",
+    "prompt": "Draw LCS table for 'ab','ba'; answer 1.",
+    "practice": "Unique Paths; Longest Common Subsequence."
+  },
+  {
+    "id": "nb-42",
+    "n": 42,
+    "title": "Bit manipulation",
+    "notes": "Bits represent powers of two. AND selects common set bits; OR\ncombines them; XOR toggles differences; shifts move bit positions. XOR is\nassociative/commutative, x^x=0 and x^0=x. For positive n, n & (n-1) clears the lowest set\nbit.\nUse for binary masks, parity, exact paired cancellation. Python integers have arbitrary\nprecision; negative values require a fixed-width convention in some problems.",
+    "code": "# Test, set, clear, toggle bit k (zero-based)\n# x & (1<<k); x | (1<<k)\n# x & ~(1<<k); x ^ (1<<k)\ndef single_number(a):\n    ans = 0\n    for x in a: ans ^= x\n    return ans\ndef count_bits(n):  # n >= 0\n    count = 0\n    while n:\n        n &= n-1\n        count += 1\n    return count",
+    "trace": "12=1100, 12 & 11 = 1000; next clears to 0000. [4,1,4] XORs to 1. Single number O(n), bit count O(number of set bits) under fixed-width model; O(1) auxiliary words.",
+    "prompt": "Power of two: n>0 and (n & (n-1))==0.",
+    "practice": "Single Number; Number of 1 Bits."
+  }
+]
