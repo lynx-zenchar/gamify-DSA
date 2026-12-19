@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  server: { port: 8050, strictPort: true },
-  preview: { port: 8050, strictPort: true },
+  server: { host: '127.0.0.1', port: 8050, strictPort: true },
+  preview: { host: '127.0.0.1', port: 8050, strictPort: true },
 })
+
