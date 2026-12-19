@@ -4,7 +4,7 @@ A local React + Vite study app for Python coding assessments. Start a notebook l
 
 ## Run
 
-Use Node 24 and npm. Run `npm ci` on a fresh checkout, then `npm run dev`. Use the same browser profile and port each time.
+Use Node 24 and npm. Run `npm ci` on a fresh checkout, then `npm run dev`. Open [DSA Addiction](http://localhost:8050). Development and preview both use port 8050. Export progress from your previous port before switching.
 
 `npm run build` creates the Vite site and a self-contained `dist/DSA Addiction.html`. External problem links need internet access. The standalone packager expects one JS and one CSS bundle.
 
